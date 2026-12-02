@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScaleSR: Tiling-Free 4K Super-Resolution</title>
+<meta name="description" content="ScaleSR restores whole 4K images in a single forward pass, without tiling: 3.8× faster than one-step VOSR (FP16), with leading perceptual quality from 512 × 512 to 4K.">
+<meta property="og:title" content="ScaleSR: Tiling-Free 4K Super-Resolution via Scale-Aligned One-Step Pixel Diffusion">
+<meta property="og:description" content="Whole 4K images in a single forward pass, 3.8× faster than one-step VOSR (FP16).">
+<meta property="og:image" content="assets/img/fig1-teaser.webp">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/vendor/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"></div>
+
+<header class="masthead">
+  <h1 class="title">
+    <span class="wordmark">ScaleSR</span>
+    <span class="title-text">Tiling-Free 4K Super-Resolution via Scale-Aligned One-Step Pixel Diffusion</span>
+  </h1>
+  <p class="authors">Jiangang Wang<sup>1</sup>, <a href="https://scholar.google.com/citations?user=VwfgfR8AAAAJ">Wenqi Ren</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=nunTXdYAAAAJ">Yuning Cui</a><sup>2</sup>, <a href="https://scholar.google.com/citations?user=Sf1Jp-8AAAAJ">Shangquan Sun</a><sup>3</sup>, <a href="https://scholar.google.com/citations?user=PDgp6OkAAAAJ">Xiaochun Cao</a><sup>1</sup></p>
+  <p class="affiliations"><sup>1</sup>Sun Yat-sen University <sup>2</sup>Technical University of Munich <sup>3</sup>Nanyang Technological University</p>
+  <p class="contact"><a href="mailto:wangjg33@mail2.sysu.edu.cn">wangjg33@mail2.sysu.edu.cn</a></p>
+  <nav class="links" aria-label="Resources">
+    <a href="https://arxiv.org/abs/2612.01466" data-goatcounter-click="paper">Paper</a>
+    <a href="https://github.com/W-JG/ScaleSR" data-goatcounter-click="code">Code</a>
+    <a href="https://huggingface.co/wangjg333/ScaleSR" data-goatcounter-click="weights">Weights</a>
+    <a href="https://huggingface.co/datasets/wangjg333/ScaleSR-TestSets" data-goatcounter-click="test-sets">Test sets</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero" id="hero" aria-label="A 4096 by 4096 image restored by ScaleSR">
+  <div class="hero-stage stage" id="hero-stage">
+    <div class="world" id="hero-world">
+      <img class="world-image" src="assets/img/hero-whole.webp" alt="A whole 4096 by 4096 image restored by ScaleSR: a riverside village under a castle" width="2400" height="2400">
+      <div class="detail" data-box="0 2580 1312 3400" data-size="4096">
+        <img class="detail-sr" src="assets/img/hero-sr.webp" alt="" width="1312" height="820">
+        <div class="detail-lq"><img src="assets/img/hero-lq.webp" alt="" width="1312" height="820"></div>
+        <span class="wipe" aria-hidden="true"></span>
+      </div>
+    </div>
+    <span class="tag tag-lq" aria-hidden="true">Input</span>
+    <span class="tag tag-sr" aria-hidden="true">ScaleSR</span>
+    <div class="hud" aria-hidden="true">
+      <div class="minimap"><img src="assets/img/hero-whole.webp" alt="" width="2400" height="2400"><span class="minimap-frame"></span></div>
+      <p class="readout" data-size="4096"><span class="readout-value">1600 × 900 px</span><small>of 4096 × 4096</small></p>
+    </div>
+    <p class="stage-note stage-note-left"><span>A whole<br><strong>4096 × 4096</strong> image,</span></p>
+    <p class="stage-note stage-note-right"><span>in a single<br><strong>forward pass</strong>.</span></p>
+  </div>
+</section>
+
+<!-- On wide screens site.js moves this section into the hero stage: the whole image moves aside and becomes its figure. -->
+<section class="claims scene" id="claims" aria-label="Key results">
+  <div class="chapter-head">
+    <h2>Fine-tuned on 512 × 512, restores whole images up to 10K.</h2>
+  </div>
+  <div class="claims-body">
+    <figure class="claims-image">
+      <img src="assets/img/hero-whole.webp" alt="The same 4096 by 4096 image restored by ScaleSR, with a 512 by 512 patch marked: the size ScaleSR is fine-tuned on" width="2400" height="2400" loading="lazy">
+      <svg class="patch" viewBox="0 0 4096 4096" aria-hidden="true">
+        <rect x="400" y="2734" width="512" height="512" pathLength="1"/>
+        <rect x="400" y="2734" width="512" height="512" pathLength="1"/>
+      </svg>
+      <span class="patch-label" style="left: 16.02%; top: 66.75%" aria-hidden="true">512 × 512</span>
+    </figure>
+    <ul class="claim-list">
+      <li><p class="claim-big"><span class="claim-figure">SOTA</span> quality</p><p class="claim-text">among 12 methods, 512 to 4K</p></li>
+      <li><p class="claim-big"><span class="claim-figure" data-count="3.8" data-suffix="×">3.8×</span> faster</p><p class="claim-text">than one-step VOSR (FP16) at 4K</p></li>
+      <li><p class="claim-big"><span class="claim-figure">5.3×</span> faster</p><p class="claim-text">than overlap-blended tiled inference</p></li>
+      <li><p class="claim-big"><span class="claim-figure">8 GB</span> for 4K</p><p class="claim-text">24 GB for 10K, layer offload</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter scene" id="overview">
+  <div class="chapter-head">
+    <h2>Tiling-free 4K restoration in a single forward pass.</h2>
+  </div>
+  <div class="story" data-ratio="3.097">
+    <figure class="spot-frame">
+      <div class="spot-world">
+        <img src="assets/img/fig1-teaser.webp" alt="Figure 1 of the paper: tiled and whole-image restoration, the same region inside growing images, runtime, and PSNR against MUSIQ on DRealSR" width="2400" height="775">
+        <span class="spot" aria-hidden="true"></span>
+      </div>
+    </figure>
+    <ol class="story-steps">
+      <li data-rect="0.2 0 12.8 100"><strong>(a) Tiling.</strong> Tiled OSEDiff leaves seams at its latent tile borders, whereas ScaleSR restores the whole 4096 × 4096 image in a single forward pass.</li>
+      <li data-rect="13.4 0 33.4 100"><strong>(b) Same region inside larger images.</strong> Restored inside images that grow from the training size to 4K, the region keeps its quality only with both parts of Scale Localized Restoration (SLR), the window and the condition.</li>
+      <li data-rect="47.0 0 27.2 100"><strong>(c) Runtime.</strong> All methods in half precision on one A100 GPU, on a log scale. VOSR is also shown in FP32, the default of its code. ScaleSR is the fastest at both sizes and 3.8× faster than one-step VOSR at 4096 × 4096.</li>
+      <li data-rect="74.4 0 25.6 100"><strong>(d) Performance.</strong> On DRealSR, ScaleSR achieves the highest PSNR and MUSIQ among all methods.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="chapter scene" id="method">
+  <div class="chapter-head">
+    <h2>Every token has its own window, so the image is never divided.</h2>
+  </div>
+  <div class="story" data-ratio="2.492">
+    <figure class="spot-frame">
+      <div class="spot-world">
+        <img src="assets/img/fig2-overview.webp" alt="Figure 2 of the paper: overview of ScaleSR with the pixel diffusion transformer, sliding-window attention, window-matched noise-scale conditioning and Inter View Prediction Matching" width="2400" height="963">
+        <span class="spot" aria-hidden="true"></span>
+      </div>
+    </figure>
+    <ol class="story-steps">
+      <li data-rect="0.2 0.4 65.6 46.6"><strong>(a) ScaleSR.</strong> A pixel diffusion transformer with LoRA restores the whole input in a single forward pass. Its full attention, <i>O</i>(<i>N</i><sup>2</sup>), is replaced by sliding-window attention, <i>O</i>(<i>N</i>(<i>w</i><sup>2</sup> + |<i>T</i>|)), and a Variable Euler Step (VES) forms the output.</li>
+      <li data-rect="66.5 0.2 33.4 99.6"><strong>(b) Sliding-window attention.</strong> SLR gives every token its own sliding window in every layer, so every token stays at the training scale.</li>
+      <li data-rect="37.0 49.0 28.7 50.8"><strong>(c) Window-matched noise-scale conditioning.</strong> At inference, the backbone would be conditioned on <i>ν</i>(<i>N</i>), not the <i>ν</i>(<i>w</i><sup>2</sup>) seen in training; ScaleSR keeps <i>ν</i>(<i>w</i><sup>2</sup>).</li>
+      <li data-rect="0.2 49.0 36.0 50.8"><strong>(d) Inter View Prediction Matching.</strong> In training, IVPM restores two overlapping views of a training region and applies a consistency loss <i>L</i><sub>cons</sub> to their overlap.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="chapter chapter-wide scene" id="visual">
+  <div class="chapter-head">
+    <h2>Sharper and more faithful fine details.</h2>
+  </div>
+  <div class="gallery" id="gallery">
+    <div class="gallery-track">
+      <figure><div class="shot"><img src="assets/img/visual-3.webp" alt="Comparison with the baselines on a 2048-pixel image of SynMix-2K8K" width="3000" height="844"><span class="mark mark-ours" style="left:69.1%;top:50.8%;width:15.1%;height:40.2%"></span><span class="mark mark-gt" style="left:84.5%;top:50.8%;width:15.1%;height:40.2%"></span></div><figcaption>SynMix-2K8K</figcaption></figure>
+      <figure><div class="shot"><img src="assets/img/visual-1.webp" alt="Comparison with the baselines on a 4096-pixel image of SynMix-2K8K" width="3000" height="844"><span class="mark mark-ours" style="left:84.5%;top:50.8%;width:15.1%;height:40.2%"></span></div><figcaption>SynMix-2K8K</figcaption></figure>
+      <figure><div class="shot"><img src="assets/img/visual-2.webp" alt="Comparison with the baselines on a 6144-pixel image of SynMix-2K8K" width="3000" height="844"><span class="mark mark-ours" style="left:84.5%;top:50.8%;width:15.1%;height:40.2%"></span></div><figcaption>SynMix-2K8K</figcaption></figure>
+      <figure><div class="shot"><img src="assets/img/visual-6.webp" alt="Comparison with the baselines on a real-world social media image of RealDeg" width="3000" height="844"><span class="mark mark-ours" style="left:84.5%;top:50.8%;width:15.1%;height:40.2%"></span></div><figcaption>RealDeg</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="chapter scene" id="metrics">
+  <div class="chapter-head">
+    <h2>Leading on most perceptual metrics at 4K and beyond.</h2>
+    <p class="chapter-lede">RealDeg: real-world images without ground truth, restored ×4 to 4K and beyond.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="results" id="realdeg">
+      <thead><tr><th scope="col">Method</th><th scope="col">MUSIQ ↑</th><th scope="col">MANIQA ↑</th><th scope="col">CLIPIQA+ ↑</th><th scope="col">TOPIQ ↑</th><th scope="col">LIQE ↑</th><th scope="col">Q-Align ↑</th><th scope="col">HyperIQA ↑</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">ResShift</th><td>32.99</td><td>0.4336</td><td>0.4949</td><td>0.3860</td><td>1.897</td><td>4.141</td><td>0.4258</td></tr>
+        <tr><th scope="row">SeeSR</th><td>43.39</td><td>0.5304</td><td>0.6239</td><td>0.5690</td><td>3.003</td><td>4.200</td><td>0.5394</td></tr>
+        <tr><th scope="row">SUPIR</th><td>29.57</td><td>0.4700</td><td>0.4267</td><td>0.3183</td><td>1.562</td><td>4.127</td><td>0.3768</td></tr>
+        <tr><th scope="row">SinSR</th><td>37.24</td><td>0.4678</td><td>0.5383</td><td>0.4811</td><td>2.314</td><td>4.155</td><td>0.4685</td></tr>
+        <tr><th scope="row">OSEDiff</th><td>44.73</td><td>0.5294</td><td>0.6511</td><td>0.5543</td><td>3.078</td><td class="second">4.367</td><td>0.5308</td></tr>
+        <tr><th scope="row">HYPIR</th><td>44.59</td><td>0.5192</td><td>0.6538</td><td>0.5490</td><td>3.087</td><td>4.360</td><td>0.5152</td></tr>
+        <tr><th scope="row">DiT4SR</th><td>43.35</td><td class="second">0.5619</td><td>0.6371</td><td>0.5529</td><td class="second">3.509</td><td>4.275</td><td>0.5464</td></tr>
+        <tr><th scope="row">TSD-SR</th><td class="second">46.00</td><td>0.5319</td><td class="second">0.6686</td><td class="second">0.5717</td><td>3.439</td><td>4.243</td><td>0.5457</td></tr>
+        <tr><th scope="row">ODTSR</th><td>42.45</td><td>0.5369</td><td>0.6159</td><td>0.4776</td><td>2.732</td><td>4.320</td><td>0.4954</td></tr>
+        <tr><th scope="row">StrSR-F</th><td>43.93</td><td>0.5224</td><td>0.5982</td><td>0.4559</td><td>2.772</td><td>4.365</td><td>0.4557</td></tr>
+        <tr><th scope="row">StrSR-Z</th><td>44.36</td><td>0.5150</td><td>0.6308</td><td>0.5358</td><td>2.947</td><td class="best">4.412</td><td>0.4937</td></tr>
+        <tr><th scope="row">VOSR-s1</th><td>40.63</td><td>0.5273</td><td>0.6198</td><td>0.5667</td><td>3.096</td><td>4.154</td><td class="second">0.5658</td></tr>
+        <tr class="ours"><th scope="row">ScaleSR</th><td class="best">46.11</td><td class="best">0.6085</td><td class="best">0.7264</td><td class="best">0.6321</td><td class="best">4.031</td><td>4.298</td><td class="best">0.5998</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="chapter scene" id="components">
+  <div class="chapter-head">
+    <h2>Removing any component lowers the quality.</h2>
+  </div>
+  <div class="sequence">
+    <div class="sequence-stage" style="--aspect: 1400 / 1100">
+      <figure class="sequence-item"><img src="assets/img/fig3-slr-sizes.webp" alt="Figure 3 of the paper: change of PSNR and MUSIQ of the same region as the image side grows from 512 to 4096 pixels, for SLR with both parts, the window only, the condition only and neither" width="1400" height="884" loading="lazy"></figure>
+      <figure class="sequence-item"><img src="assets/img/fig7-features.webp" alt="Figure 7 of the paper: cosine similarity between token features inside a larger image and at the training scale" width="1400" height="884" loading="lazy"></figure>
+      <figure class="sequence-item"><img src="assets/img/fig8-ves.webp" alt="Figure 8 of the paper: step sizes learned by Variable Euler Step across frequency bands and regions" width="1400" height="1228" loading="lazy"></figure>
+      <div class="sequence-item sequence-table">
+        <div class="table-wrap">
+          <table class="results results-compact">
+            <thead><tr><th scope="col">Setting</th><th scope="col">PSNR ↑</th><th scope="col">DISTS ↓</th><th scope="col">MUSIQ ↑</th><th scope="col">CLIPIQA+ ↑</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">SLR</th><td>24.35</td><td>0.2354</td><td>39.95</td><td>0.7109</td></tr>
+              <tr><th scope="row">+ IVPM</th><td>24.36</td><td>0.2351</td><td>40.16</td><td>0.7172</td></tr>
+              <tr><th scope="row">+ VES</th><td>24.39</td><td>0.2373</td><td>39.80</td><td>0.7209</td></tr>
+              <tr class="ours"><th scope="row">+ IVPM + VES</th><td class="best">24.57</td><td class="best">0.2346</td><td class="best">41.40</td><td class="best">0.7274</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <ol class="sequence-text">
+      <li><strong>Scale Localized Restoration across image sizes.</strong> Only with both the window and the condition does the region keep its quality up to 4K.</li>
+      <li><strong>Feature alignment under SLR.</strong> Only with both parts of SLR do the features stay close to the training scale, with a similarity of 0.92, versus 0.06 without SLR, at 4K.</li>
+      <li><strong>Step sizes learned by VES.</strong> The step is shortest in the finest band and in textured regions, and it varies mostly between bands and within an image.</li>
+      <li><strong>Ablation of IVPM and VES on Syn4K-50.</strong> The full model with IVPM and VES is the best on all four metrics, and removing either lowers all four.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="chapter scene" id="beyond">
+  <div class="chapter-head">
+    <h2>Up to 10K, a single GPU suffices.</h2>
+  </div>
+  <div class="sequence">
+    <div class="sequence-stage" style="--aspect: 1400 / 860">
+      <figure class="sequence-item"><img src="assets/img/fig6-efficiency.webp" alt="Figure 6 of the paper: runtime and peak GPU memory of whole-image inference against output size" width="1400" height="797" loading="lazy"></figure>
+      <figure class="sequence-item"><img src="assets/img/fig5-tiling.webp" alt="Figure 5 of the paper: seams and runtime of tiled and whole-image inference of the same model" width="1400" height="840" loading="lazy"></figure>
+    </div>
+    <ol class="sequence-text">
+      <li><strong>Efficiency of whole-image inference.</strong> From 1024 × 1024 to 10240 × 10240, the pixel count grows 100×, runtime grows almost linearly, and peak memory grows only 2.2×.</li>
+      <li><strong>Tiled and whole-image inference of the same model.</strong> Overlap blending of tiles removes the seam at 3.5× the FLOPs, whereas ScaleSR has no seam, at the FLOPs of disjoint tiles and with the lowest runtime.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="tour" id="tour" aria-label="A 10240 by 10240 image restored by ScaleSR on a single 48 GB GPU, with three close-ups">
+  <div class="tour-stage stage">
+    <div class="world" id="tour-world">
+      <img class="world-image" src="assets/img/tour-whole.webp" alt="A whole 10240 by 10240 image restored by ScaleSR: the facade of the Palace of Justice in Munich, with statues on the roof, a coat of arms between two lions and a flag" width="2400" height="2400" loading="lazy">
+      <div class="detail" data-box="1700 1000 3300 1900" data-size="10240"><img class="detail-sr" src="assets/img/tour-1-sr.webp" alt="" width="1600" height="900" loading="lazy"><div class="detail-lq"><img src="assets/img/tour-1-lq.webp" alt="" width="1600" height="900" loading="lazy"></div><span class="wipe" aria-hidden="true"></span></div>
+      <div class="detail" data-box="7350 1950 8950 2850" data-size="10240"><img class="detail-sr" src="assets/img/tour-2-sr.webp" alt="" width="1600" height="900" loading="lazy"><div class="detail-lq"><img src="assets/img/tour-2-lq.webp" alt="" width="1600" height="900" loading="lazy"></div><span class="wipe" aria-hidden="true"></span></div>
+      <div class="detail" data-box="4650 3750 6250 4650" data-size="10240"><img class="detail-sr" src="assets/img/tour-3-sr.webp" alt="" width="1600" height="900" loading="lazy"><div class="detail-lq"><img src="assets/img/tour-3-lq.webp" alt="" width="1600" height="900" loading="lazy"></div><span class="wipe" aria-hidden="true"></span></div>
+    </div>
+    <span class="tag tag-lq" aria-hidden="true">Input</span>
+    <span class="tag tag-sr" aria-hidden="true">ScaleSR</span>
+    <div class="hud" aria-hidden="true">
+      <div class="minimap"><img src="assets/img/tour-whole.webp" alt="" width="2400" height="2400" loading="lazy"><span class="minimap-frame"></span></div>
+      <p class="readout" data-size="10240"><span class="readout-value">10240 × 10240 px</span><small>of 10240 × 10240</small></p>
+    </div>
+    <p class="stage-note stage-note-left"><span>A whole<br><strong>10240 × 10240</strong> image,</span></p>
+    <p class="stage-note stage-note-right"><span>on a single<br><strong>48 GB GPU</strong>.</span></p>
+  </div>
+</section>
+
+<div class="scene closing">
+<section class="chapter" id="citation">
+  <div class="chapter-head">
+    <h2>Citation</h2>
+  </div>
+  <div class="bibtex">
+<pre id="bibtex-text">@article{wang2026scalesr,
+  title   = {ScaleSR: Tiling-Free 4K Super-Resolution via Scale-Aligned One-Step Pixel Diffusion},
+  author  = {Wang, Jiangang and Ren, Wenqi and Cui, Yuning and Sun, Shangquan and Cao, Xiaochun},
+  journal = {arXiv preprint arXiv:2612.01466},
+  year    = {2026}
+}</pre>
+    <button type="button" class="copy" id="copy-bibtex">Copy BibTeX</button>
+  </div>
+</section>
+
+<footer class="footer">
+  <!-- Page views, counted by visitor-badge.laobi.icu (every load counts; not lazy, so visits that never reach the bottom count too). -->
+  <p>Code under Apache-2.0, weights under CC BY-NC 4.0. <img class="visitors" src="https://visitor-badge.laobi.icu/badge?page_id=W-JG.ScaleSR&amp;left_text=visitors" alt="visitor badge" height="20"></p>
+</footer>
+</div>
+
+</main>
+
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/site.js"></script>
+<script data-goatcounter="https://wangjg33.goatcounter.com/count" async src="assets/vendor/goatcounter-count.js"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8d96f7c37f554353bd5f3941dc4766bf"}'></script>
+</body>
+</html>
